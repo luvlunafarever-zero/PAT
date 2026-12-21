@@ -4,11 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robot" content="noindex">
-  <meta name="version" content="2.0.1">
-  <meta name="description" content="Prompt Assembly Tool">
+  <meta name="version" content="2.1.0">
+  <meta name="description" content="Prompt Favs">
   <!--<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%0A%20%20%3Ccircle%20cx%3D%2250%22%20cy%3D%2250%22%20r%3D%2248%22%20fill%3D%22%23009672%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M38%2032%20L60%2050%20L38%2068%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%2210%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%3C%2Fsvg%3E">-->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%23009672'/%3E%3Cpath d='M25 35 L50 50 L25 65 M57 65 L75 65' fill='none' stroke='%23ffffff' stroke-width='10' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-  <title>Prompt Assembler</title>
+  <title>Prompt Favs</title>
   <style>
     :root {
       --primary-green: #009672;
@@ -17,7 +17,7 @@
       --light-green: #99DCCD;
       --pale-green: #CDEEE6;
       --bg-tint: #E5F6F2;
-      --bg-gray: #cdcfcf;
+      --bg-olive-gray-dark: #919891;
       --white: #FFFFFF;
       --text-main: #2C3E50;
       --text-light: #607D8B;
@@ -44,12 +44,17 @@
          例：日语版改为 'Hiragino Sans', 'Yu Gothic', 'Noto Sans JP', 'Meiryo'；
          同时需将 <html lang="zh-CN"> 改为对应语言（如 "ja"） */
       --font-sans-cjk: 'PingFang SC', 'Microsoft YaHei';
+      --drawer-textarea-focus-bg: #F5FBF9;
+      --tpl-textarea-bg:#fff4b7a9;
+      --tpl-label-bg:#FFF8CF;
+      --tpl-textarea-border:#96884D;
+      --tpl-label-color:#6B5B3E;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
-      background-color: var(--bg-gray);
+      background-color: var(--bg-olive-gray-dark);
       /* CJK 部分通过 --font-sans-cjk 变量统一管理（见 :root 中的 i18n 字体说明） */
       font-family: 'Roboto', 'Helvetica Neue', var(--font-sans-cjk), sans-serif;
       color: var(--text-main);
@@ -165,7 +170,7 @@
     .tab-content-wrapper {
       display: grid;
       grid-template-areas: "stack";
-      overflow: visible; /* 允许 tooltip 溢出显示，动画期间由 JS 临时设为 hidden */
+      overflow: hidden;
       padding-top: 20px;
     }
 
@@ -175,7 +180,7 @@
       transform: translateX(100%);
       transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.35s ease;
       pointer-events: none;
-      padding: 0 4px;
+      padding: 0 8px;
     }
 
     .tab-content.active {
@@ -234,20 +239,6 @@
       gap: 0;
     }
 
-    .settings-section .btn-area {
-      flex: 0 0 auto;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      gap: 12px;
-      align-items: stretch;  /* 让子元素横向拉伸至容器宽度 */
-    }
-
-    /* 确保按钮填满容器宽度 */
-    .settings-section .btn-area .v-btn {
-      align-self: 100%;
-    }
-
     /* 中等屏幕：8:4 */
     @media (max-width: 1200px) {
       .main-section .info-card-main,
@@ -280,18 +271,63 @@
       min-height: 32px;
     }
 
-    .settings-divider {
-      height: 1px;
-      background-color: var(--divider-color);
-      margin: 4px 0;
-      opacity: 0.2;
-    }
-
     .settings-hint {
       font-size: 12px;
       color: var(--text-light);
       line-height: 1.5;
       padding: 2px 0;
+    }
+
+    /* ========== 模板管理编辑区设置区域 ========== */
+    /* 模板管理的 settings-section 改为纵向布局：info-card-settings 缩减为单行（字数 | 提示）；
+       原横向并列的纵向 .btn-area（回退/保存）移到 info-card-settings 下方的按钮行 */
+    .tpl-settings-section {
+      flex-direction: column;
+      gap: 8px;
+    }
+    /* 此处 info-card-settings 占满整行（基础规则与媒体查询是并列布局的 flex-basis 百分比） */
+    .tpl-settings-section .info-card-settings {
+      flex: 1 1 auto;
+      width: 100%;
+    }
+    /* 单行信息区宽度不足时允许提示换行 */
+    .tpl-settings-section .info-card-settings .settings-row {
+      justify-content: flex-start;
+      flex-wrap: wrap;
+    }
+    /* 行首字数区域 */
+    .settings-char-count {
+      flex-shrink: 0;
+    }
+    /* 字数与提示文字之间的 "|" 分隔符 */
+    .settings-sep {
+      color: var(--divider-color);
+      opacity: 0.35;
+      margin: 0 8px;
+      flex-shrink: 0;
+      user-select: none;
+    }
+    /* 设置卡片下方的按钮行：左侧 = ${user_input} 标记插入按钮组（居左），右侧 = 回退/保存按钮组（居右） */
+    .settings-btn-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .settings-btn-row-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    /* 位于行首时取消 insert-mark-tooltip 的左外边距（原 margin-left:12px 是为提示右侧布局设计的） */
+    .settings-btn-row-left .insert-mark-tooltip {
+      margin-left: 0;
+    }
+    .settings-btn-row-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
 
     /* ========== ${user_input} 标记插入按钮 ========== */
@@ -301,8 +337,8 @@
     }
 
     .v-btn.insert-mark-btn {
-      min-height: 26px;
-      padding: 3px 12px;
+      min-height: 32px;
+      padding: 6px 16px;
       font-size: 12px;
       background-color: #4a58ab; /* 初始较深,白字对比度最高(约6.4:1) */
       /* 标记本身是代码形式字符串,等宽字体强化"可插入的代码标记"语义 */
@@ -406,12 +442,13 @@
     .auto-grow::-webkit-scrollbar { display: none; }
 
     #main-textarea { min-height: 465px; }
+    #mode2-textarea { min-height: 465px; }
     .template-textarea {min-height: 400px;}
 
     /* 焦点状态：底部线条加粗加深 + 顶部/右侧灰色阴影 */
     .auto-grow:focus {
       border-bottom: 2px solid var(--bottom-line-focus);
-      box-shadow: 2px -2px 8px rgba(0, 0, 0, 0.12);
+      box-shadow: 2px -2px 8px rgba(0, 0, 0, 0.14);
     }
 
     /* 浮动 Label：Vuetify Default 风格 */
@@ -446,6 +483,54 @@
 
     /* 隐藏 placeholder，仅用于触发 CSS 状态 */
     .auto-grow::placeholder { color: transparent; }
+
+    .tpl-textarea-wrapper {
+      position: relative;
+      width: 100%;
+      margin-top: 20px;
+    }
+
+    /* tpl-textarea */
+    .tpl-textarea {
+      width: 100%;
+      min-height: 320px;
+      border: 2px solid var(--tpl-textarea-border);
+      border-radius: 4px;
+      resize: none;
+      outline: none;
+      background-color: var(--tpl-textarea-bg);
+      color: var(--text-main);
+      /* 模板内容含 ${user_input} 记号，保持与 json-textarea 一致的等宽字体栈 */
+      font-family: Consolas, Monaco, 'Courier New', var(--font-sans-cjk), monospace;
+      font-size: 13px;
+      line-height: 1.6;
+      padding: 16px;
+      overflow: hidden;
+    }
+
+    /* tpl-textarea 顶沿的 label */
+    .tpl-textarea-label {
+      position: absolute;
+      left: 12px;
+      top: -10px;
+      background-image: linear-gradient(
+        to bottom,
+        var(--white) 0%,
+        var(--white) 65%,
+        var(--tpl-label-bg) 66%,
+        var(--tpl-label-bg) 100%
+      );
+      padding: 0 4px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--tpl-label-color);
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .mark-textarea {
+      min-height: 232px;
+    }
 
     /* ========== 底部 Drawer ========== */
     .drawer-overlay {
@@ -587,7 +672,7 @@
     .drawer-textarea {
       width: 100%;
       min-height: 200px;
-      border: 2px solid var(--primary-dark);
+      border: 2px solid var(--light-green);
       border-radius: 4px;
       resize: none;
       outline: none;
@@ -597,12 +682,17 @@
       font-size: 14px;
       line-height: 1.6;
       padding: 16px;
-      transition: border-color 0.2s ease;
+      transition: border-color 0.2s ease, box-shadow 0.1s ease, background-color 0.2s ease;
       overflow: hidden;
     }
 
+    /* focus */
     .drawer-textarea:focus {
       border-color: var(--primary-dark);
+      background-color: var(--drawer-textarea-focus-bg);
+      box-shadow:
+        0 0 7px 3px rgba(0, 150, 114, 0.30),
+        0 0 0px 2px rgba(0, 150, 114, 0.14);
     }
 
     .drawer-textarea-label {
@@ -615,6 +705,16 @@
       font-weight: 500;
       color: var(--primary-dark);
       pointer-events: none;
+    }
+
+    .drawer-textarea:focus + .drawer-textarea-label {
+      background-image: linear-gradient(
+        to bottom,
+        var(--white) 0%,
+        var(--white) 40%,
+        var(--drawer-textarea-focus-bg) 60%,
+        var(--drawer-textarea-focus-bg) 100%
+      );
     }
 
     /* ========== 回到顶部 FAB ========== */
@@ -808,15 +908,6 @@
       animation: dialog-shake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97);
     }
 
-    /* 位置偏上显示：覆盖 .dialog-overlay 的垂直居中（align-items: center），
-       将卡片推向上方，使其上边沿与 #main-textarea 的上边沿大致对齐
-       （即 #btn-assemble 按钮下方一点的位置）。
-       顶部位置由 CSS 自定义属性 --tpl-select-top 控制：打开对话框时由 JS 动态测量
-       #main-textarea 当前的视口顶边（见 openTplSelectDialog，可跟随页面滚动位置）；
-       测量不可用时的静态回退值 191px 对应首屏无滚动状态下 textarea 顶边的高度
-       （body padding 40px + tabs 区约71px + 内容区 padding 20px + 按钮行36px + 各级外边距24px）。
-       overflow-y: auto 作为极端情况保护：模板极多导致卡片高度超出视窗可用高度时，
-       靠上布局使溢出发生在下方（可滚动查看），避免顶部标题/按钮被截断且不可操作 */
     .tpl-select-overlay {
       align-items: flex-start;
       overflow-y: auto;
@@ -868,6 +959,7 @@
     }
 
     /* 仅中文版的按钮字号使用（15px）：中文内容宽度窄 */
+    /* 英文版按钮字号使用默认 13px：英文内容宽度比中文宽 */
     .dialog-card-select-tpl .tpl-select-actions .v-btn-text {
       font-size: 13px;
     }
@@ -1044,10 +1136,11 @@
 
     .btn-tooltip-content {
       position: absolute;
-      top: 50%;
-      right: calc(100% + 10px);  /* 改为右侧定位，距离按钮左侧 6px */
-      left: auto;               /* 清除原有的 left: 50% */
-      transform: translateY(-50%) scale(0.8);  /* 改为垂直居中 */
+      /* 右对齐后不再向右溢出容器；箭头对齐方式见下方 ::after */
+      top: calc(100% + 6px);
+      right: 0;
+      transform: scale(0.8);  /* 右对齐缩放：锚点见 transform-origin */
+      transform-origin: right top;  /* 缩放锚点固定右上角，缩放过程相对按钮右缘稳定 */
       background-color: var(--tooltip-bg);
       color: var(--white);
       font-size: 12px;
@@ -1064,24 +1157,76 @@
     .btn-tooltip-content::after {
       content: '';
       position: absolute;
-      top: 50%;
-      right: -12px;             /* 位于 tooltip 右侧边缘 */
-      left: auto;               /* 清除原有的 left: 50% */
-      transform: translateY(-50%);
+      bottom: 100%;
+      right: 18px;
       border: 6px solid transparent;
-      border-left-color: var(--tooltip-bg);  /* 左侧着色，形成向右的箭头 */
-      border-bottom-color: transparent;      /* 清除底部着色 */
+      border-bottom-color: var(--tooltip-bg);  /* 底部着色，形成向上的箭头指向按钮 */
+      border-top: none;
     }
 
     .btn-tooltip-wrapper:hover .btn-tooltip-content {
       opacity: 0.9;
-      transform: translateY(-50%) scale(1);  /* 改为垂直居中 */
+      transform: scale(1);  /* 右对齐展开，锚点沿用基础规则的 right top */
       pointer-events: auto;
     }
 
     /* 覆盖 .v-btn 的 overflow: hidden，允许 tooltip 溢出显示 */
     .v-btn.btn-tooltip-wrapper {
       overflow: visible;
+    }
+
+    /* 跳转至模板位置按钮 #link2tpl 的非激活（未选择模板）状态：
+       灰色背景 + 禁止光标；同时覆盖 .v-btn 的 hover/active 伪类视觉，
+       选中模板后由 JS 移除 disabled 属性，按钮恢复 .v-btn 默认绿色激活态 */
+    #link2tpl[disabled],
+    #link2tpl[disabled]:hover,
+    #link2tpl[disabled]:active {
+      background-color: var(--label-color-inactive);
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    #link2tpl[disabled] svg {
+      opacity: 0.75;
+    }
+
+    /* ========== Assemble Mode ${user_inputN} 输入框快速定位链接 (Feature10) ========== */
+    /* 位于 info-card-main 内右侧：flex 容器中 margin-left:auto 产生与 float:right 等价的居右效果，与居左的字数区对应 */
+    .mark-nav-links {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    /* 各 "#N" 链接：非按钮形式，文本链接外观；tooltip 复用 drawer-tooltip（向下）样式 */
+    .mark-nav-link {
+      cursor: pointer;
+      color: var(--dusty-indigo);
+      font-weight: 600;
+      user-select: none;
+      transition: color 0.2s ease;
+    }
+
+    .mark-nav-link:hover {
+      color: var(--highlight-rose);
+      text-decoration: underline;
+    }
+
+    /* 链接间的 "/" 分隔符（面包屑样式） */
+    .mark-nav-sep {
+      color: var(--primary-dark);
+      opacity: 0.45;
+      margin: 0 2px;
+      user-select: none;
+    }
+
+    /* 强制隐藏带 hidden 属性的元素。
+       浏览器 UA 样式 [hidden]{display:none} 会被作者级样式（如 .v-btn 的
+       display: inline-flex）覆盖而失效，故在此显式加强 */
+    [hidden] {
+      display: none !important;
     }
 
     /* ========== Snackbar ========== */
@@ -1317,6 +1462,9 @@
     #btnIoCopy svg { width: 18px; height: 18px; }
 
     #btnIoClear svg { width: 17px; height: 17px; }
+
+    /* 模式2复制按钮的SVG图标尺寸：与同一行内的清除按钮(16px)保持视觉上的协调一致 */
+    #btn-copy-mode2 svg { width: 16px; height: 16px; fill: currentColor; }
 
     #btnOpenIo svg path,
     #btnOpenIo svg polygon {
@@ -1911,6 +2059,7 @@
     <!-- Tabs -->
     <div class="tabs-wrapper">
       <button class="tab-btn active" data-target="main" data-i18n="txt_MainTab_Title">问题</button>
+      <button class="tab-btn" data-target="mode2" data-i18n="txt_Mode2Tab_Title">模式2</button>
       <div class="tab-indicator"></div>
     </div>
 
@@ -1929,8 +2078,22 @@
                 <div class="tooltip-content" data-i18n-html="tooltip_MainTab_CharCountIcon">括号内是嵌入模板后的总字符数（包含换行符）<br>・ 1个日文字符对于主流LLM来说约消耗0.5 ~ 1个Token（应避免不必要的敬语）<br>・ 1个英文单词约消耗1个Token</div>
               </div>
             </div>
+            <!-- Feature10: ${user_inputN} 输入框快速定位链接容器（随 mark 输入框一起动态生成，空时不占位） -->
+            <div class="mark-nav-links" id="main-mark-nav-links"></div>
           </div>
           <div class="btn-area">
+            <button class="v-btn btn-tooltip-wrapper" id="btn-select-template-main" onclick="createRipple(event); openMainTemplateSelect(event)" aria-label="选择模板" data-i18n-aria="btn_Mode2_SelectTemplate">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true" focusable="false">
+                <path d="M9,3V7H21V3M9,21H21V17H9M9,14H21V10H9M4,7H8V3H4M4,21H8V17H4M4,14H8V10H4V14Z"/>
+              </svg>
+              <div class="btn-tooltip-content" data-i18n="tooltip_Mode2_SelectTemplateBtn">选择模板以填充输入框</div>
+            </button>
+            <button class="v-btn btn-tooltip-wrapper" id="link2tpl" onclick="createRipple(event); scrollLink2Tpl()" aria-label="跳转至模板内容" data-i18n-aria="aria_MainTab_Link2Tpl" disabled>
+              <svg viewBox="0 0 256 256" width="18" height="18" fill="currentColor" >
+                <path d="M87.5,151.52l64-64a12,12,0,0,1,17,17l-64,64a12,12,0,0,1-17-17Zm131-114a60.08,60.08,0,0,0-84.87,0L103.51,67.61a12,12,0,0,0,17,17l30.07-30.06a36,36,0,0,1,50.93,50.92L171.4,135.52a12,12,0,1,0,17,17l30.08-30.06A60.09,60.09,0,0,0,218.45,37.55ZM135.52,171.4l-30.07,30.08a36,36,0,0,1-50.92-50.93l30.06-30.07a12,12,0,0,0-17-17L37.55,133.58a60,60,0,0,0,84.88,84.87l30.06-30.07a12,12,0,0,0-17-17Z" />
+              </svg>
+              <div class="btn-tooltip-content" data-i18n="tooltip_MainTab_Link2TplBtn">跳转至所选模板位置</div>
+            </button>
             <button class="v-btn btn-tooltip-wrapper" id="btn-clear" onclick="requestClearMainTextarea(event)" aria-label="清除" data-i18n-aria="btn_MainTab_Clear">
               <!-- 清除按钮图标：eraser（橡皮擦） -->
               <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true" focusable="false">
@@ -1939,16 +2102,74 @@
               </svg>
               <div class="btn-tooltip-content" data-i18n="tooltip_MainTab_ClearBtn">清除输入框中的内容</div>
             </button>
-            <button class="v-btn btn-tooltip-wrapper" id="btn-assemble" onclick="createRipple(event); assemblePrompt()"><span data-i18n="btn_MainTab_Assemble">组装 Prompt</span>
+            <button class="v-btn btn-tooltip-wrapper" id="btn-assemble" onclick="createRipple(event); assemblePrompt()" aria-label="组装 Prompt" data-i18n-aria="btn_MainTab_Assemble">
+              <svg viewBox="0 0 24 24" width="24" height="19" fill="currentColor" aria-hidden="true" focusable="false">
+                <path d="M13,3V9H21V3M13,21H21V11H13M3,21H11V15H3M3,13H11V3H3V13Z"/>
+              </svg>
               <div class="btn-tooltip-content" data-i18n="tooltip_MainTab_AssembleBtn">保存済みテンプレートと結合してプロンプトを生成します</div>
             </button>
           </div>
         </div>
         <div class="textarea-wrapper">
           <textarea class="auto-grow" id="main-textarea" placeholder=" "></textarea>
-          <label class="floating-label" data-i18n="label_MainTab_TextareaTitle">想问AI的内容</label>
+        <label class="floating-label" data-i18n="label_MainTab_TextareaTitle">@{user_input}</label>
+        </div>
+
+        <!-- 模式1模板选择区域（选中模板后显示；未选择模板时隐藏）
+             内部自上而下：编号 mark 输入框 #main-tpl-marks（动态生成，排列在 tpl-textarea 之前）→ #tpl-textarea（显示选中模板内容，label 显示模板名称） -->
+        <div id="main-tpl-select-area" style="display:none;">
+          <!-- 动态 mark 输入框将插入这里（模板内容中每识别到一个 ${user_inputN} 生成一个，label 为 @{user_inputN}） -->
+          <div id="main-tpl-marks"></div>
+          <div class="tpl-textarea-wrapper">
+            <textarea class="tpl-textarea" id="tpl-textarea" spellcheck="false" readonly></textarea>
+            <label class="tpl-textarea-label" id="tpl-textarea-label" data-i18n="label_MainTab_TplTextareaTitle">模板内容</label>
+          </div>
         </div>
       </div>
+
+      <!-- Tab 2: 模式2（选模板后在Textarea里编辑并复制，无需组装，不弹出Drawer） -->
+      <div id="mode2" class="tab-content">
+        <div class="main-section">
+          <div class="info-card-main">
+            <div>
+              <span data-i18n="label_MainTab_charCount">字数：</span><span id="mode2-count">0</span>
+              <div class="tooltip-wrapper">
+                <svg class="tooltip-icon" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M11 9h2V7h-2m1 13c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8m0-18A10 10 0 0 0 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2m-1 15h2v-6h-2v6z"/>
+                </svg>
+                <div class="tooltip-content" data-i18n-html="tooltip_MainTab_CharCountIcon">括号内是嵌入模板后的总字符数（包含换行符）<br>・ 1个日文字符对于主流LLM来说约消耗0.5 ~ 1个Token（应避免不必要的敬语）<br>・ 1个英文单词约消耗1个Token</div>
+              </div>
+            </div>
+          </div>
+          <div class="btn-area">
+            <!-- 选择模板按钮 -->
+            <button class="v-btn btn-tooltip-wrapper" id="btn-select-template-mode2" onclick="createRipple(event); openMode2TemplateSelect(event)" aria-label="选择模板" data-i18n-aria="btn_Mode2_SelectTemplate">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true" focusable="false">
+                <path d="M9,3V7H21V3M9,21H21V17H9M9,14H21V10H9M4,7H8V3H4M4,21H8V17H4M4,14H8V10H4V14Z"/>
+              </svg>
+              <div class="btn-tooltip-content" data-i18n="tooltip_Mode2_SelectTemplateBtn">选择模板以填充输入框</div>
+            </button>
+            <!-- 清除按钮 -->
+            <button class="v-btn btn-tooltip-wrapper" id="btn-clear-mode2" onclick="requestClearMode2Textarea(event)" aria-label="清除" data-i18n-aria="btn_MainTab_Clear">
+              <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true" focusable="false">
+                <path d="M3 14h13v1H3z"/>
+                <path d="M9.984 1a1 1 0 00-.691.294l-8.5 8.5a1 1 0 000 1.414L2.586 13h6.828l5.793-5.793a1 1 0 000-1.414l-4.5-4.5a1 1 0 00-.723-.292zM6.401 6.9l3.137 3.095s.5.5 0 1L8.56 12H3.398l-1.584-1.5 3.587-3.601c.5-.5 1 0 1 0z" fill-rule="evenodd"/>
+              </svg>
+              <div class="btn-tooltip-content" data-i18n="tooltip_MainTab_ClearBtn">清除输入框中的内容</div>
+            </button>
+            <!-- 复制按钮 -->
+            <button class="v-btn btn-tooltip-wrapper" id="btn-copy-mode2" onclick="copyMode2Textarea()" aria-label="复制" data-i18n-aria="aria_IoCopyBtn">
+              <svg viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+              <div class="btn-tooltip-content" data-i18n="tooltip_IoCopyBtn">复制</div>
+            </button>
+          </div>
+        </div>
+        <div class="textarea-wrapper">
+          <textarea class="auto-grow" id="mode2-textarea" placeholder=" "></textarea>
+          <label class="floating-label" id="mode2-floating-label" data-i18n="label_Mode2_TextareaTitle">想使用的模板内容</label>
+        </div>
+      </div>
+
       <!-- 动态Settings Tab Contents将插入在这里 -->
     </div>
   </div>
@@ -1988,7 +2209,7 @@
       </div>
       <div class="drawer-content">
         <div class="drawer-textarea-wrapper">
-          <textarea class="drawer-textarea" id="drawer-textarea" readonly></textarea>
+          <textarea class="drawer-textarea" id="drawer-textarea"></textarea>
           <div class="drawer-textarea-label"><span data-i18n="label_Drawer_CharCount">文字数:</span><span id="drawer-char-count">0</span></div>
         </div>
       </div>
@@ -2099,10 +2320,10 @@
                 </div>
               </div>
 
-              <div class="settings-section">
+              <div class="settings-section tpl-settings-section">
                 <div class="info-card-settings">
                   <div class="settings-row">
-                    <div>
+                    <div class="settings-char-count">
                       <span data-i18n="label_MainTab_charCount">字数：</span><span id="mgrTemplateCount">0</span>
                       <div class="tooltip-wrapper">
                         <svg class="tooltip-icon" viewBox="0 0 24 24" fill="currentColor">
@@ -2111,10 +2332,13 @@
                         <div class="tooltip-content" data-i18n-html="tooltip_Template_CharCountIcon">・ 1个汉字字符对于主流LLM来说约消耗0.5 ~ 1个Token<br>・ 1个英文单词约消耗1个Token</div>
                       </div>
                     </div>
-                  </div>
-                  <div class="settings-divider"></div>
-                  <div class="settings-row">
+                    <span class="settings-sep" aria-hidden="true">|</span>
                     <div class="settings-hint" data-i18n-html="txt_Template_settingsHint">下方是配置好的prompt模板内容，<font class="hightlight-font">${user_input}</font>是拼接入用户输入内容的位置（必须）。</div>
+                  </div>
+                </div>
+                <div class="settings-btn-row">
+                  <!-- 左侧：${user_input} 标记插入按钮组（居左） -->
+                  <div class="settings-btn-row-left">
                     <div class="drawer-tooltip-wrapper insert-mark-tooltip">
                       <button class="v-btn insert-mark-btn" id="btnInsertUserInputMark" type="button"
                               onmousedown="event.preventDefault()" onclick="createRipple(event); insertUserInputMarkAtCursor()"
@@ -2123,11 +2347,21 @@
                       </button>
                       <div class="drawer-tooltip-content" data-i18n="tooltip_InsertUserInputMark">在模板光标位置插入 ${user_input} 标记（仅当模板编辑区处于聚焦状态时生效）</div>
                     </div>
+                    <!-- 编号标记按钮：显示 ${user_input#}，"#" 为下一个可用编号（默认1；模板中已存在
+                         ${user_inputN} 时为最大N+1）。检测时机见 JS 中 updateUserInputMarkNLabel 的注释 -->
+                    <div class="drawer-tooltip-wrapper">
+                      <button class="v-btn insert-mark-btn" id="btnUserInputMarkN" type="button"
+                              onmousedown="event.preventDefault()" onclick="createRipple(event); handleUserInputMarkNClick()"
+                              aria-label="在模板光标位置插入编号用户输入占位标记">${user_input1}</button>
+                      <!-- 编号标记按钮的 drawer-tooltip 提示 -->
+                      <div class="drawer-tooltip-content" data-i18n="tooltip_InsertUserInputMarkN">在光标位置插入拼接标记N，需要多个拼接位置的场景时使用。</div>
+                    </div>
                   </div>
-                </div>
-                <div class="btn-area">
-                  <button class="v-btn" id="btnMgrReset" onclick="checkAndRequestRevert(currentEditingTabId, event)" data-i18n="btn_Template_Revert">回退</button>
-                  <button class="v-btn" id="btnMgrSave" onclick="checkAndOpenSaveDialog(currentEditingTabId, event)" data-i18n="btn_Template_Save">保存</button>
+                  <!-- 右侧：回退、保存（居右，从左往右显示） -->
+                  <div class="settings-btn-row-right">
+                    <button class="v-btn" id="btnMgrReset" onclick="checkAndRequestRevert(currentEditingTabId, event)" data-i18n="btn_Template_Revert">回退</button>
+                    <button class="v-btn" id="btnMgrSave" onclick="checkAndOpenSaveDialog(currentEditingTabId, event)" data-i18n="btn_Template_Save">保存</button>
+                  </div>
                 </div>
               </div>
 
@@ -2270,32 +2504,44 @@
   </button>
 
   <script>
-    const version = "2.0";
+    const version = "2.1";
 
     // ==================== Page text definitions (i18n: edit this section to switch language) ====================
     const TEXTS = {
       // Page
-      pageTitle: "Prompt Assembler",
+      pageTitle: "Prompt Pocket",
       aria_back2TopBtn: "Back to top",
-
+      
       // ODD TEXT
       odd_str_character:"characters",
+
       
       // Main page
-      txt_MainTab_Title: "Question",
+      txt_MainTab_Title: "Assemble Mode",
+      txt_Mode2Tab_Title: "Edit Mode",
+      btn_Mode2_SelectTemplate: "Select templates",
+      tooltip_Mode2_SelectTemplateBtn: "Select a template",
+      label_Mode2_TextareaTitle: "Template content",
       label_MainTab_charCount: "chars: ",
       tooltip_MainTab_CharCountIcon: "・ 1 English word costs about 1 token",
       btn_MainTab_Clear: "Clear",
-      tooltip_MainTab_ClearBtn: "Clear the contents of the input box",
-      btn_MainTab_Assemble: "Assemble Prompt",
-      tooltip_MainTab_AssembleBtn: "Embed the entered content into the selected template to generate the prompt",
-      label_MainTab_TextareaTitle: "What you want to ask the AI",
+      tooltip_MainTab_ClearBtn: "Clear all input fields",
+      btn_MainTab_Assemble: "Assemble into Prompt",
+      tooltip_MainTab_AssembleBtn: "Assemble: insert the entered content into the prompt template.",
+      label_MainTab_TextareaTitle: "@{user_input}",
+      label_MainTab_TplTextareaTitle: "Template content",
+      aria_MainTab_Link2Tpl: "Go to the template content",
+      tooltip_MainTab_Link2TplBtn: "Go to the template content",
+      // Feature10: Assemble Mode ${user_inputN} 输入框快速定位链接（{num}为标记编号占位符）
+      tooltip_MainTab_MarkNavLink: "Go to the @{user_input{num}}",
+      aria_MainTab_MarkNavLink: "Go to the @{user_input{num}}",
       
       // Template settings page
       tooltip_Template_CharCountIcon: "・ 1 CJK character costs about 0.5 ~ 1 tokens for mainstream LLMs<br>・ 1 English word costs about 1 token",
       txt_Template_settingsHint: 'Configure the prompt template content below. <font class="hightlight-font">${user_input}</font> is the position where the user input will be inserted (required).',
       btn_InsertUserInputMark: "${user_input}",
       tooltip_InsertUserInputMark: "Insert the ${user_input} mark at the cursor position",
+      tooltip_InsertUserInputMarkN: "Insert ${user_input#} mark at the cursor position. Use this when multiple insertion positions are needed. (Up to 6 different marks are supported)",
       aria_InsertUserInputMark: "Insert the ${user_input} mark",
       btn_Template_Revert: "Revert",
       btn_Template_Save: "Save",
@@ -2315,7 +2561,7 @@
       dialogTitle_Confirm: "Confirm action",
       dialogTitle_Save: "Save",
       dialogTitle_Revert: "Revert",
-      dialogTitle_SelectTemplate: "Select template",
+      dialogTitle_SelectTemplate: "Templates",
       dialogTitle_DeleteConfirm: "Confirm deletion",
       dialogTitle_AddTab: "Add new template",
       dialogTitle_ResetDefault: "Reset all templates",
@@ -2323,26 +2569,28 @@
       
       // Dialog messages (fixed)
       dialogMsg_Confirm: "Are you sure you want to proceed?",
-      dialogMsg_ClearConfirm: "Are you sure you want to clear the contents of the input box?",
+      dialogMsg_ClearConfirm: "Are you sure you want to clear the content in all input fields?",
       dialogMsg_SaveTemplate: "The content of the template will be saved",
       dialogMsg_RevertTemplate: "This will revert to the last saved content",
       dialogMsg_DeleteTemplate: "Are you sure you want to delete this template? This action cannot be undone.",
       dialogMsg_AddTab: "Are you sure you want to create a new template?",
-      dialogMsg_ResetDefault: 'Are you sure you want to reset all templates to the default settings?<br>All current custom template contents will be cleared.<br><br><font class="dialog-tips-font"> ※ Default settings must be manually configured in {DEFAULT_TEMPLATE_CONFIGS} within the file',
+      dialogMsg_ResetDefault: 'Are you sure you want to reset all templates to the default settings?<br>All current custom template content will be cleared.<br>It is recommended to export the current template settings first.<br><br><font class="dialog-tips-font"> ※ Default settings must be manually configured in {DEFAULT_TEMPLATE_CONFIGS} within the file</font>',
       
       // Dialog buttons
       dialogBtn_Cancel: "Cancel",
       dialogBtn_Confirm: "Confirm",
       
       // Snackbar fixed messages
-      snackbar_ResetDone: "Reset to default settings",
+      snackbar_ResetDone: "Templates have been reset to the default settings.",
       snackbar_LsSaveFailed: "Failed to save to localStorage. Please check your browser permissions",
-      snackbar_SelectTemplateFirst: "Please select a template first",
-      snackbar_TemplateEmpty: "The selected template content is empty",
+      snackbar_SelectTemplateFirst: "No template has been loaded yet. Please select a template first",
+      snackbar_TemplateEmpty: "The selected template is empty",
       snackbar_TabNameEmpty: "Template name cannot be empty",
       snackbar_TabNameTooLong: "Template name cannot exceed 30 characters",
       snackbar_TabNameUpdated: "Template name updated",
       snackbar_Copied: "Copied to clipboard",
+      // Shown when copy succeeds but a ${user_input} mark still remains in the copied content (adds a warning on top of snackbar_Copied)
+      snackbar_CopiedWithWarning: "Copied to clipboard. ⚠️ An unhandled ${user_input} mark still remains, please check.",
       snackbar_CopyFailed: "Copy failed. Please copy manually",
       snackbar_QuestionEmpty: "Question content cannot be empty",
       snackbar_EmptyTemplateCannotSave: "An empty template cannot be saved. It has been restored to the previous content",
@@ -2355,12 +2603,14 @@
       snackbarArgMsg_TemplateCreated: "New template [{name}] has been created",
       snackbarArgMsg_TemplateDeleted: "Template [{name}] has been deleted",
       snackbarArgMsg_TemplateUnsaved: "[{name}] has been modified but not saved. Only the saved version is used when assembling prompts.",
-      snackbarArgMsg_ContentSaved: "Contents of [{name}] have been saved",
+      snackbarArgMsg_ContentSaved: "The content of [{name}] has been saved",
       snackbarArgMsg_RevertDone: "[{name}] has been reverted to the last saved content",
+      // Prompt shown when the number of dynamic marks exceeds the limit ({limit} is a placeholder filled in by the INT_MAX_MARK_TEXTAREA_COUNT constant)
+      snackbarArgMsg_MarkExceedLimit: "Only up to {limit} insertion marks can be handled; the insertion marks in this template exceed the limit",
       
       // Dialog messages with variables ({name} is a placeholder)
-      dialogArgMsg_Save: "The contents of the [{name}] template will be saved",
-      dialogArgMsg_Revert: "This will discard the current unsaved changes in [{name}] and revert to the last saved content.",
+      dialogArgMsg_Save: "The content of the [{name}] template will be saved",
+      dialogArgMsg_Revert: "This will discard the current unsaved changes in [{name}] and revert to the last saved content.<br><font class='dialog-tips-font'>※ Suggestion: copy the current content to a text editor before reverting, so that the edited content is not lost.</font>",
       dialogArgMsg_DeleteConfirm: "Are you sure you want to delete [{name}]? This action cannot be undone.",
       dialogArgMsg_IoImportConfirm: "{count} new templates will be imported (existing templates will not be overwritten). Are you sure you want to import?",
       
@@ -2372,11 +2622,11 @@
       param_newTemplateDefaultName: "Template",
 
       // Default template content
-      param_defaultTemplateContent0: "# TASK\n- Please check the `Conversation with LLM-A` section below for errors (hallucinations) in the AI-generated content. If found, refute them with sound reasoning and evidence. This is your primary TASK.\n- Next, based on the information available, consider whether any parts lack comprehensiveness and whether you need to add some of your own perspective. This is your secondary TASK.\n\n## RULES\n- Unless the user asks for speculation, do not give speculative answers when there is insufficient information; reply with a warning of `Insufficient information` instead.\n\n# Conversation with LLM-A\n`````markdown\n${user_input}\n`````",
+      param_defaultTemplateContent0: "# TASK\n- Please check `LLM-A's Answer` for errors (hallucinations) in the AI-generated content. If found, refute them with sound reasoning and evidence. This is your primary TASK.\n- Next, based on the information available, consider whether any parts lack comprehensiveness and whether you need to add some of your own perspective. This is your secondary TASK.\n\n## RULES\n- Unless the user asks for speculation, do not give speculative answers when there is insufficient information; reply with a warning of `Insufficient information` instead.\n\n## TOPIC with LLM-A\n`````markdown\n${user_input}\n`````\n\n## LLM-A's Answer\n`````markdown\n${user_input1}\n`````",
 
       // Template manager screen
       txt_Manager_Title: "Manage Templates",
-      btn_Manager_AddTemplate: "New Template",
+      btn_Manager_AddTemplate: "Add Template",
       aria_TemplateManagerBtn: "Manage Templates",
       tooltip_TemplateManagerBtn: "Manage Templates",
       tooltip_BtnEditTemplateName: "Edit name",
@@ -2389,21 +2639,21 @@
       // Template sorting screen
       txt_SortPage_Title: "Template Sorting",
       txt_SortPage_Hint: 'Click <font style="color:var(--primary-green);font-weight:700">↑ Move up</font> / <font style="color:var(--highlight-rose);font-weight:700">↓ Move down</font> on the right side of a card to swap positions one at a time; changes are saved and applied immediately.<br>Close only via the back button in the upper right or by pressing ESC.',
-      tooltip_SortEntryBtn: "Sorting",
-      aria_SortEntryBtn: "Sorting",
+      tooltip_SortEntryBtn: "Reorder Templates",
+      aria_SortEntryBtn: "Reorder Templates",
       tooltip_CloseSortBtn: "Close",
       aria_CloseSortBtn: "Close",
       aria_MoveUp: "Move up",
       aria_MoveTop: "Move to top",
       aria_MoveDown: "Move down",
-      snackbar_TooFewToSort: "Fewer than 2 templates, no need to sort",
+      snackbar_TooFewToSort: "Sorting requires at least two templates.",
 
       // Template export / import screen
       tooltip_IoEntryBtn: "Export / Import",
       aria_IoEntryBtn: "Export / Import",
       txt_IoPage_Title: "Export / Import",
       txt_IoPage_Hint: '・<b>localStorage</b>: data cannot be saved across browsers or OS users; use this feature to sync and share your template data.<br>・<b>Export</b>: exports all current templates in JSON format so you can save or share them.<br>・<b>Import</b>: after validation passes, templates are appended without overwriting existing ones.<br>・<b>JSON format</b>: <font class="mono-font">{"templates":[{"name":"Template name","content":"Template content"}, …]}</font>.',
-      label_IoPage_TextareaTitle: "Templates Data",
+      label_IoPage_TextareaTitle: "Import / Export Data",
       tooltip_IoExportBtn: "Export",
       aria_IoExportBtn: "Export",
       tooltip_IoClearBtn: "Clear",
@@ -2458,6 +2708,15 @@
      * 第 5 个（idx >= 4）起启用"置顶"按钮，点击一次即移动到列表最顶端。
      */
     const INT_TOP_THRESHOLD = 4;
+
+    /**
+     * 模式1中动态 ${user_inputN} mark-textarea 的最大数量限制。
+     * 该数量包含 #main-textarea（${user_input} 无编号mark的输入框）在内一共最多6个。
+     * 即：动态生成的 #main-tpl-marks 内 .mark-textarea 最多允许 5 个。
+     * 超过该限制的 mark 将被忽略（不生成对应的输入框），并给出 snackbar 提示。
+     * 该设置仅在【模式1】加载选中模板时生效，模板管理界不受此限制。
+     */
+    const INT_MAX_MARK_TEXTAREA_COUNT = 6;
 
     /**
      * LS_TEMPLATE_CONFIGS_META：
@@ -2857,6 +3116,9 @@
         mgrTextarea.style.height = mgrTextarea.scrollHeight + 'px';
         if (mgrTemplateCountEl) mgrTemplateCountEl.textContent = mgrTextarea.value.length;
       }
+      // 触发时机③：左侧模板 card（tpl-item）切换进入新模板、内容加载完成后，
+      // 刷新编号按钮 #btnUserInputMarkN 的显示编号
+      updateUserInputMarkNLabel();
       
       updateManagerDirtyState();
     }
@@ -3492,13 +3754,61 @@
       indicator.style.transform = `translateX(${btn.offsetLeft}px)`;
     }
 
-    // 2. Tab 点击逻辑（事件委托；当前为单 Tab 架构，无实际切换目标）
+    // 2. Tab 切换逻辑（事件委托优化）
+    let tabAnimationTimer = null; // 用于管理动画结束后旧 Tab 的状态清理
     document.querySelector('.tabs-wrapper').addEventListener('click', (e) => {
       const tabBtn = e.target.closest('.tab-btn');
       if (!tabBtn) return;
 
-      // 单 Tab 架构：不存在其他可切换的 Tab，命中当前 Tab 即返回
-      if (tabBtn.dataset.target === currentTab) return;
+      const targetId = tabBtn.dataset.target;
+      if (targetId === currentTab) return;
+
+      const currentContent = document.getElementById(currentTab);
+      const nextContent = document.getElementById(targetId);
+      const tabsArray = Array.from(document.querySelectorAll('.tab-btn'));
+      const currentIndex = tabsArray.indexOf(tabBtn);
+      const prevIndex = tabsArray.findIndex(t => t.dataset.target === currentTab);
+      const isRight = currentIndex > prevIndex;
+      
+      if (tabAnimationTimer) clearTimeout(tabAnimationTimer);
+
+      document.querySelectorAll('.tab-btn').forEach(t => t.classList.remove('active'));
+      tabBtn.classList.add('active');
+      updateIndicator(tabBtn);
+
+      if (currentContent) {
+        currentContent.style.transition = 'transform 0.35s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.35s ease';
+        currentContent.style.transform = isRight ? 'translateX(-100%)' : 'translateX(100%)';
+        currentContent.style.opacity = '0';
+        currentContent.classList.remove('active');
+      }
+
+      if (nextContent) {
+        nextContent.style.transition = 'none';
+        nextContent.style.transform = isRight ? 'translateX(100%)' : 'translateX(-100%)';
+        nextContent.style.opacity = '0';
+        nextContent.classList.remove('active');
+        
+        void nextContent.offsetWidth;
+
+        nextContent.style.transition = 'transform 0.35s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.35s ease';
+        nextContent.style.transform = 'translateX(0)';
+        nextContent.style.opacity = '1';
+        nextContent.classList.add('active');
+      }
+
+      tabAnimationTimer = setTimeout(() => {
+        if (currentContent) {
+          currentContent.classList.remove('active');
+          currentContent.style.transform = isRight ? 'translateX(-100%)' : 'translateX(100%)';
+          currentContent.style.opacity = '0';
+          currentContent.style.transition = '';
+        }
+        /* 移除注释与原语句 `tabContentWrapper.style.overflow = 'visible';`：
+           溢出裁剪已改为由 CSS 的 .tab-content-wrapper { overflow: hidden } 永久承担 */
+      }, 350);
+
+      currentTab = targetId;
     });
 
     // 3. Textarea 自动增高 & 实时字数统计
@@ -3510,7 +3820,9 @@
       ta.addEventListener('input', function() {
         this.style.height = 'auto';
         this.style.height = this.scrollHeight + 'px';
-        countEl.textContent = this.value.length;
+        if (countId !== 'main-count') {
+          countEl.textContent = this.value.length;
+        }
         // if (textareaId === 'main-textarea') {
         //   updateExtraCount();
         // }
@@ -3650,7 +3962,7 @@
       // 回退单个模板内容到最近一次已保存内容
       revert: {
         title: () => TEXTS.dialogTitle_Revert,
-        messageText: (tabId) => {
+        messageHtml: (tabId) => {
           const config = getTemplateByTabId(tabId);
           return config ? formatText(TEXTS.dialogArgMsg_Revert, { name: config.name }) : TEXTS.dialogMsg_RevertTemplate;
         }
@@ -3682,6 +3994,11 @@
       },
       // 清除主输入框确认（防止误触清除按钮）
       clear_confirm: {
+        title: () => TEXTS.dialogTitle_Confirm,
+        messageText: () => TEXTS.dialogMsg_ClearConfirm
+      },
+      // 清除模式2输入框确认
+      clear_mode2_confirm: {
         title: () => TEXTS.dialogTitle_Confirm,
         messageText: () => TEXTS.dialogMsg_ClearConfirm
       },
@@ -3795,6 +4112,11 @@
         clearMainTextarea();
         closeDialog();
         return;
+      } else if (currentDialogAction === 'clear_mode2_confirm') {
+        // 清除模式2输入框内容
+        clearMode2Textarea();
+        closeDialog();
+        return;
       } else if (currentDialogAction === 'io_import_confirm') {
         // 确认导入——将暂存的模板列表全部作为新模板追加
         ioExecuteImport(pendingIoImportList || []);
@@ -3859,6 +4181,14 @@
       autoGrowDrawerTextarea();
       updateDrawerCharCount();
       setTimeout(initDrawerTopBtn, 50);
+    }
+
+    // drawer-textarea 改为允许用户自由编辑：输入时同步自动增高并实时刷新字数统计
+    if (drawerTextarea) {
+      drawerTextarea.addEventListener('input', function() {
+        autoGrowDrawerTextarea();
+        updateDrawerCharCount();
+      });
     }
 
     function closeDrawer() {
@@ -3933,13 +4263,35 @@
       }, 4000);
     }
 
+    // ==================== ${user_input} 标记残留检测 ====================
+    // 检测文本中是否存在未处理的 ${user_input} 标记残留（包括带编号标记 ${user_inputN}
+    // 及不完整的 ${user_input 形式）；用于组装完成后的选中定位与复制时的内容检查
+    function hasUserInputMarkRemnant(text) {
+      return typeof text === 'string' && text.indexOf('${user_input') !== -1;
+    }
+
+    // 在指定 textarea 中选中第一个残留的 ${user_input} 标记并聚焦；
+    // 用于复制时检测到残留标记后快速定位
+    function selectFirstUserInputMark(textarea) {
+      if (!textarea || !hasUserInputMarkRemnant(textarea.value)) return;
+      const match = /\$\{user_input\d*\}?/.exec(textarea.value);
+      if (match) {
+        textarea.setSelectionRange(match.index, match.index + match[0].length);
+        textarea.focus();
+      }
+    }
+
     // Drawer 复制功能
     const drawerCopyBtn = document.getElementById('drawerCopyBtn');
     if (drawerCopyBtn) {
       drawerCopyBtn.addEventListener('click', function() {
         if (navigator.clipboard && navigator.clipboard.writeText && drawerTextarea) {
+          // 复制前如检测到残留标记，先在来源文本框中选中第一个残留标记，便于用户随即修正
+          if (hasUserInputMarkRemnant(drawerTextarea.value)) {
+            selectFirstUserInputMark(drawerTextarea);
+          }
           navigator.clipboard.writeText(drawerTextarea.value)
-            .then(() => showSnackbar(TEXTS.snackbar_Copied))
+            .then(() => showSnackbar(hasUserInputMarkRemnant(drawerTextarea.value) ? TEXTS.snackbar_CopiedWithWarning : TEXTS.snackbar_Copied))
             .catch(err => {
               console.error('Failed to copy:', err);
               showSnackbar(TEXTS.snackbar_CopyFailed);
@@ -3976,10 +4328,16 @@
     });
 
     // ==================== 清除主输入框内容 ====================
-    // 清除请求入口：先判断输入框是否为空，为空则不响应（不弹出确认框）
+    // 清除请求入口：先判断相关输入框是否全部为空，全为空则不响应（不弹出确认框）
     function requestClearMainTextarea(event) {
       const textarea = document.getElementById('main-textarea');
-      if (!textarea || textarea.value === '') {
+      if (!textarea) return;
+      // 清除范围为模式1界面上所有 ${user_input} 标记相关的 textarea
+      // （#main-textarea 与 #main-tpl-marks 内动态生成的各 .auto-grow.mark-textarea）。
+      // 仅当全部相关输入框都为空时才不响应；任一有内容即弹出确认框
+      const markTextareas = document.querySelectorAll('#main-tpl-marks .auto-grow.mark-textarea');
+      const hasContent = textarea.value !== '' || Array.from(markTextareas).some(ta => ta.value !== '');
+      if (!hasContent) {
         return;
       }
       openDialog('clear_confirm', event);
@@ -3992,18 +4350,192 @@
         textarea.dispatchEvent(new Event('input')); // 触发input事件以更新字数统计和自动调整高度
         textarea.focus();
       }
+      // 同时清空各编号 mark 输入框（.auto-grow.mark-textarea）的内容；
+      // 逐个触发 input 事件以走其自动增高逻辑，使高度恢复为初始状态
+      document.querySelectorAll('#main-tpl-marks .auto-grow.mark-textarea').forEach(ta => {
+        ta.value = '';
+        ta.dispatchEvent(new Event('input'));
+      });
     }
 
-    // ==================== 组装 Prompt 功能（含空值检查） ====================
+    // ==================== 组装 Prompt 功能 ====================
+    // 允许空输入：用户未填写内容时，模板中的 ${user_input} 以空字符串参与组装
+    // btn-assemble 点击后直接以页面上的模板内容与各 mark 输入值组装，并打开 Drawer 展示组装结果
     function assemblePrompt() {
-      const userInput = document.getElementById('main-textarea').value.trim();
-      if (!userInput) {
-        showSnackbar(TEXTS.snackbar_QuestionEmpty);
-        document.getElementById('main-textarea').focus();
+      const tplTextarea = document.getElementById('tpl-textarea');
+      if (!tplTextarea || tplTextarea.value.trim() === '') {
+        // 尚未选择模板（未选模板时 #main-tpl-select-area 处于隐藏状态且模板内容输入框为空）
+        showSnackbar(TEXTS.snackbar_SelectTemplateFirst);
         return;
       }
-      // 弹出独立的模板选择 Dialog（宽度限制 + 标题行按钮）
-      openTplSelectDialog(event);
+      let assembled = tplTextarea.value;
+      // 先替换编号记号 ${user_inputN}（token 以 "}" 闭合、边界明确，不会误伤 ${user_input} 等其他记号）
+      document.querySelectorAll('#main-tpl-marks .mark-textarea').forEach(ta => {
+        const num = ta.dataset.markNum;
+        if (num === undefined) return;
+        assembled = assembled.split('${user_input' + num + '}').join(ta.value.trim());
+      });
+      // 再替换无编号记号 ${user_input}：内容取自主输入框（#main-textarea，label 为 @{user_input}）
+      const userInput = document.getElementById('main-textarea').value.trim();
+      assembled = assembled.split('${user_input}').join(userInput);
+      document.getElementById('drawer-textarea').value = assembled;
+      // 组装结果中仍残留 ${user_input} 标记（例如超出数量限制而未生成输入框的带编号标记）时，
+      // 选中其中第一个残留标记并聚焦，便于用户直接修改
+      if (hasUserInputMarkRemnant(assembled)) {
+        const match = /\$\{user_input\d*\}?/.exec(assembled);
+        if (match) {
+          drawerTextarea.setSelectionRange(match.index, match.index + match[0].length);
+          drawerTextarea.focus();
+        }
+      }
+      openDrawer();
+    }
+
+    // 跳转至模板位置（#link2tpl）
+    function scrollLink2Tpl() {
+      const target = document.getElementById('tpl-textarea');
+      if (!target) return;
+      // 顶部预留 16px 边距，保证 #tpl-textarea 顶沿的悬浮 label（位于顶沿上方 -10px）完整可见
+      const y = target.getBoundingClientRect().top + window.pageYOffset - 16;
+      window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+    }
+
+    // Feature10: 跳转并聚焦指定编号的 mark-textarea（编号对应 ${user_inputN} 的 data-mark-num）
+    function scrollLink2Mark(num) {
+      const target = document.querySelector('#main-tpl-marks .mark-textarea[data-mark-num="' + num + '"]');
+      if (!target) return;
+      // 顶部预留 16px 边距，保证悬浮的 @{user_inputN} label 完整可见（与 scrollLink2Tpl 同思路）
+      const y = target.getBoundingClientRect().top + window.pageYOffset - 16;
+      window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+      // preventScroll 阻止 focus 触发的浏览器立即跳转，确保平滑滚动效果完整执行
+      target.focus({ preventScroll: true });
+    }
+
+    // Feature10: 渲染 ${user_inputN} 输入框快速定位链接（面包屑样式 "#1/#2/..."，数字对应 ${user_inputN} 的 N）
+    // 与 generateMarkTextareas 同步调用：仅为实际生成的 mark 输入框（limitedNums）生成对应链接
+    function renderMarkNavLinks(nums) {
+      const navContainer = document.getElementById('main-mark-nav-links');
+      if (!navContainer) return;
+      navContainer.innerHTML = '';
+      nums.forEach((num, idx) => {
+        // 面包屑分隔符 "/"（首个链接前不加分隔符）
+        if (idx > 0) {
+          const sep = document.createElement('span');
+          sep.className = 'mark-nav-sep';
+          sep.setAttribute('aria-hidden', 'true');
+          sep.textContent = '/';
+          navContainer.appendChild(sep);
+        }
+        const link = document.createElement('span');
+        link.className = 'mark-nav-link drawer-tooltip-wrapper';
+        link.dataset.markNum = String(num);
+        link.setAttribute('role', 'link');
+        link.setAttribute('tabindex', '0');
+        link.setAttribute('aria-label', formatText(TEXTS.aria_MainTab_MarkNavLink, { num: num }));
+        link.textContent = '#' + num;
+        // 向下展示的 tooltip（复用 drawer-tooltip 样式），提示点击可定位到对应输入框
+        const tip = document.createElement('div');
+        tip.className = 'drawer-tooltip-content';
+        tip.textContent = formatText(TEXTS.tooltip_MainTab_MarkNavLink, { num: num });
+        link.appendChild(tip);
+        link.addEventListener('click', () => scrollLink2Mark(num));
+        // 键盘可达性：Enter / Space 触发定位
+        link.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            scrollLink2Mark(num);
+          }
+        });
+        navContainer.appendChild(link);
+      });
+    }
+
+    // 模式1中显示选中的模板——模板内容写入 #tpl-textarea（label 显示模板名），
+    // 并依据模板内容动态生成编号 mark 输入框（排列在 #tpl-textarea 之前）
+    function showSelectedTemplateInMode1(config, content) {
+      const area = document.getElementById('main-tpl-select-area');
+      if (area) area.style.display = 'block';
+      // 选中模板后激活"跳转至模板位置"按钮（#link2tpl），由灰色禁用态转为绿色激活态
+      const link2TplBtn = document.getElementById('link2tpl');
+      if (link2TplBtn) link2TplBtn.disabled = false;
+      // 模板内容写入 tpl-textarea（通过 input 事件触发自动增高）
+      const tplTextarea = document.getElementById('tpl-textarea');
+      if (tplTextarea) {
+        tplTextarea.value = content;
+        tplTextarea.dispatchEvent(new Event('input'));
+      }
+      // 该字数不再统计 #main-textarea 的内容（见 setupTextarea 中的注释）
+      const mainCountEl = document.getElementById('main-count');
+      if (mainCountEl) mainCountEl.textContent = content.length;
+      // label 显示模板名称（无名称时回退到默认文案）
+      const label = document.getElementById('tpl-textarea-label');
+      if (label) label.textContent = (config && config.name) ? config.name : TEXTS.label_MainTab_TplTextareaTitle;
+      // 按模板内容中识别到的编号记号生成 mark 输入框
+      generateMarkTextareas(content);
+    }
+
+    // 解析模板内容中的编号记号 ${user_inputN}为每个编号生成一个输入框，floating-label 为 @{user_inputN}；
+    // 无编号的 ${user_input} 由 #main-textarea 承担（其 label 为 @{user_input}），不在此生成
+    // 限制动态生成的 mark-textarea 数量
+    // 超限时给出 snackbar 提示并忽略多余的 mark；同时根据动态 textarea 数量调整 #main-textarea 的 min-height
+    function generateMarkTextareas(content) {
+      const container = document.getElementById('main-tpl-marks');
+      if (!container) return;
+      // 清空上一次的 mark 输入框（重新选择模板时记号可能不同）
+      container.innerHTML = '';
+      const regex = /\$\{user_input(\d+)\}/g;
+      const nums = new Set();
+      let m;
+      while ((m = regex.exec(content)) !== null) {
+        nums.add(parseInt(m[1], 10));
+      }
+      // 动态生成的 .mark-textarea 最多允许 INT_MAX_MARK_TEXTAREA_COUNT - 1 个；
+      // 超出限制的编号记号将被忽略（不生成输入框）并提示用户
+      const maxDynamicCount = INT_MAX_MARK_TEXTAREA_COUNT - 1;
+      const allNums = Array.from(nums).sort((a, b) => a - b);
+      const limitedNums = allNums.slice(0, maxDynamicCount); // 仅取前 maxDynamicCount 个
+      const isExceeding = allNums.length > maxDynamicCount;
+
+      limitedNums.forEach(num => {
+        const labelText = '@{user_input' + num + '}';
+        const wrapper = document.createElement('div');
+        wrapper.className = 'textarea-wrapper';
+        const ta = document.createElement('textarea');
+        ta.className = 'auto-grow mark-textarea';
+        ta.placeholder = ' ';
+        ta.dataset.markNum = String(num);
+        ta.setAttribute('aria-label', labelText);
+        // 高度随内容自动增长（与 .auto-grow 系列输入框同路径）
+        ta.addEventListener('input', function() {
+          this.style.height = 'auto';
+          this.style.height = this.scrollHeight + 'px';
+        });
+        const label = document.createElement('label');
+        label.className = 'floating-label';
+        label.textContent = labelText;
+        wrapper.appendChild(ta);
+        wrapper.appendChild(label);
+        container.appendChild(wrapper);
+      });
+
+      // Feature10: 随 mark 输入框一起生成快速定位链接（数字与 ${user_inputN} 的 N 对应；重新选择模板时随上方 innerHTML='' 一并重建）
+      renderMarkNavLinks(limitedNums);
+
+      if (isExceeding) {
+        showSnackbar(formatText(TEXTS.snackbarArgMsg_MarkExceedLimit, { limit: INT_MAX_MARK_TEXTAREA_COUNT }));
+      }
+
+      // 根据动态 mark-textarea 的数量调整 #main-textarea 的 min-height。
+      // 有动态 textarea 时，#main-textarea 缩短为与 .mark-textarea 一致的 232px（默认是 465px 的一半）；
+      // 没有动态 textarea 时，恢复默认的 465px（仅 ${user_input} 一个mark时的完整高度）
+      const mainTextarea = document.getElementById('main-textarea');
+      if (mainTextarea) {
+        if (limitedNums.length >= 1) {
+          mainTextarea.style.minHeight = '232px';
+        } else {
+          mainTextarea.style.minHeight = '465px';
+        }
+      }
     }
 
     // （宽度限制与 main-container 同步，操作按钮位于标题行右侧）
@@ -4065,6 +4597,8 @@
       selectedTemplateIndexForAssemble = null;
     }
 
+    let currentTplSelectMode = 'main'; // 记录当前选择模板时的调用来源模式
+
     function confirmTplSelectDialog(event) {
       createRippleText(event);
       if (selectedTemplateIndexForAssemble === null) {
@@ -4080,12 +4614,78 @@
         showSnackbar(TEXTS.snackbar_TemplateEmpty);
         return;
       }
-      const userInput = document.getElementById('main-textarea').value.trim();
-      // 替换模板中所有 ${user_input} 标记
-      const assembled = content.split('${user_input}').join(userInput);
-      document.getElementById('drawer-textarea').value = assembled;
-      closeTplSelectDialog();
-      openDrawer();
+
+      if (currentTplSelectMode === 'mode2') {
+        // 【模式2】：直接把模板内容填充到该标签的文本框中，并让光标选中第一个 ${user_input}
+        const mode2Textarea = document.getElementById('mode2-textarea');
+        mode2Textarea.value = content;
+        mode2Textarea.dispatchEvent(new Event('input')); // 触发自动增高和字数统计
+
+        // 选中模板后，把浮动 Label 内容替换为模板名（覆盖默认 i18n 文案），提供更清晰的上下文
+        const mode2Label = document.getElementById('mode2-floating-label');
+        if (mode2Label && config.name) mode2Label.textContent = config.name;
+        
+        const marker = '${user_input}';
+        const idx = content.indexOf(marker);
+        if (idx !== -1) {
+          mode2Textarea.setSelectionRange(idx, idx + marker.length); // 选中该标记
+        } else {
+          mode2Textarea.setSelectionRange(0, 0); // 若未找到标记则定位到开头
+        }
+        mode2Textarea.focus();
+        closeTplSelectDialog();
+      } else {
+        // 【模式1】：把选中的模板显示到
+        // #tpl-textarea（main-textarea 下方）并为编号记号动态生成 mark 输入框；
+        // 真正的组装由点击 #btn-assemble 触发
+        showSelectedTemplateInMode1(config, content);
+        closeTplSelectDialog();
+      }
+    }
+
+    // 打开模式2的模板选择对话框
+    function openMode2TemplateSelect(e) {
+      currentTplSelectMode = 'mode2';
+      openTplSelectDialog(e);
+    }
+
+    // 打开模式1的模板选择对话框（#btn-select-template-main 按钮使用）
+    // 选中模板后的处理：在页面显示模板内容与 mark 输入框
+    function openMainTemplateSelect(e) {
+      currentTplSelectMode = 'main';
+      openTplSelectDialog(e);
+    }
+
+    // 请求清除模式2输入框内容
+    function requestClearMode2Textarea(event) {
+      const textarea = document.getElementById('mode2-textarea');
+      if (!textarea || textarea.value === '') return;
+      openDialog('clear_mode2_confirm', event);
+    }
+
+    function clearMode2Textarea() {
+      const textarea = document.getElementById('mode2-textarea');
+      if (textarea) {
+        textarea.value = '';
+        textarea.dispatchEvent(new Event('input'));
+        textarea.focus();
+        // 清除后，把模式2浮动 Label 还原为默认 i18n 文案（与页面初期显示一致）
+        const label = document.getElementById('mode2-floating-label');
+        if (label) label.textContent = TEXTS.label_Mode2_TextareaTitle;
+      }
+    }
+
+    // 复制模式2输入框内容
+    function copyMode2Textarea() {
+      const textarea = document.getElementById('mode2-textarea');
+      if (!textarea || !textarea.value) return;
+      // 复制前如检测到残留标记，先在来源文本框中选中第一个残留标记，便于用户随即修正
+      if (hasUserInputMarkRemnant(textarea.value)) {
+        selectFirstUserInputMark(textarea);
+      }
+      navigator.clipboard.writeText(textarea.value)
+        .then(() => showSnackbar(hasUserInputMarkRemnant(textarea.value) ? TEXTS.snackbar_CopiedWithWarning : TEXTS.snackbar_Copied))
+        .catch(() => showSnackbar(TEXTS.snackbar_CopyFailed));
     }
 
     function handleTplSelectOverlayClick(event) {
@@ -4159,6 +4759,66 @@
       mgrTextarea.dispatchEvent(new Event('input', { bubbles: true }));
     }
 
+    // ==================== ${user_input#} 编号检测 ====================
+    /**
+     * 检测 #mgrTemplateTextarea 中形如 ${user_inputN}（user_input 后直接接数字）的标记，
+     * 返回"下一个可用编号"：若无任何此类标记返回 1；否则取其中最大数字并 +1。
+     * （无数字的 ${user_input} 不参与编号，仅作普通标记处理。）
+     */
+    function calcNextUserInputMarkNumber() {
+      if (!mgrTextarea) return 1;
+      const regex = /\$\{user_input(\d+)\}/g;
+      let max = 0;
+      let m;
+      while ((m = regex.exec(mgrTextarea.value)) !== null) {
+        const n = parseInt(m[1], 10);
+        if (!isNaN(n) && n > max) max = n;
+      }
+      return max + 1;
+    }
+
+    /**
+     * 更新 #btnUserInputMarkN 按钮显示文本为 "${user_input#}"（# = 下一个可用编号）。
+     * 检测触发时机：
+     *   ① focus 离开 #mgrTemplateTextarea 时（见 DOMContentLoaded 中的 blur 监听）
+     *   ② #btnUserInputMarkN 按钮按下时（见 handleUserInputMarkNClick）
+     *   ③ 左侧 tpl-item 模板 card 切换进入模板时（见 selectTemplateInManager）
+     */
+    function updateUserInputMarkNLabel() {
+      const btn = document.getElementById('btnUserInputMarkN');
+      if (btn) btn.textContent = '${user_input' + calcNextUserInputMarkNumber() + '}';
+    }
+
+    /**
+     * #btnUserInputMarkN 按钮点击：
+     * 先按触发时机②刷新 "#" 的显示编号，然后在模板编辑区光标位置插入 ${user_input#} 标记
+     * （与 insertUserInputMarkAtCursor 相同的插入约定，需要编辑区处于聚焦状态）。
+     */
+    function handleUserInputMarkNClick() {
+      // 触发时机②：按钮按下时先检测一次，确保显示的是最新编号
+      updateUserInputMarkNLabel();
+
+      // 保护条件:仅在模板编辑区当前持有焦点时执行插入
+      if (!mgrTextarea || document.activeElement !== mgrTextarea) return;
+
+      const marker = '${user_input' + calcNextUserInputMarkNumber() + '}';
+      const start = mgrTextarea.selectionStart;
+      const end = mgrTextarea.selectionEnd;
+      // 若存在选中文本,标记将替换选中部分(与常规编辑器的工具栏插入行为一致)
+      mgrTextarea.value = mgrTextarea.value.slice(0, start) + marker + mgrTextarea.value.slice(end);
+
+      // 插入后将光标置于标记之后
+      const caret = start + marker.length;
+      mgrTextarea.setSelectionRange(caret, caret);
+      mgrTextarea.focus();
+
+      // 触发 input 事件:同步更新字数统计、自动增高与未保存状态(与用户键入时同一条更新路径)
+      mgrTextarea.dispatchEvent(new Event('input', { bubbles: true }));
+
+      // 插入新标记后编号已占用，刷新显示为下一个可用编号
+      updateUserInputMarkNLabel();
+    }
+
 
     // ==================== 页面初始化 ====================
     document.addEventListener('DOMContentLoaded', () => {
@@ -4212,6 +4872,9 @@
           if (mgrTemplateCountEl) mgrTemplateCountEl.textContent = this.value.length;
           updateManagerDirtyState();
         });
+        // 触发时机①：focus 离开模板编辑区（#mgrTemplateTextarea）时，
+        // 刷新编号按钮 #btnUserInputMarkN 的显示编号
+        mgrTextarea.addEventListener('blur', updateUserInputMarkNLabel);
       }
       
       // 4. 初始化管理界面名称输入框事件
@@ -4225,8 +4888,18 @@
       // 5. 渲染管理界面列表（初始化localStorage）
       renderSettingsTabs();
       
-      // 6. 初始化main textarea
+      // 6. 初始化main, mode2 textarea
       setupTextarea('main-textarea', 'main-count');
+      setupTextarea('mode2-textarea', 'mode2-count');
+      
+      // 初始化模式1的 #tpl-textarea 自动增高（填入选中模板内容、用户编辑时均生效）
+      const mainTplTextarea = document.getElementById('tpl-textarea');
+      if (mainTplTextarea) {
+        mainTplTextarea.addEventListener('input', function() {
+          this.style.height = 'auto';
+          this.style.height = this.scrollHeight + 'px';
+        });
+      }
       
       // 7. 初始化指示器位置
       const activeBtn = document.querySelector('.tab-btn.active');
@@ -4238,8 +4911,6 @@
         if (active) updateIndicator(active);
       });
       
-      // // 9. 初始化额外计数：停止使用@v1.2
-      // updateExtraCount();
     });
   </script>
 </body>
